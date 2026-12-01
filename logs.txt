@@ -1,0 +1,10 @@
+2026-12-01 10:53:59 | UNKNOWN: hlo
+2026-12-01 10:54:12 | open_app notepad -> ALLOWED
+2026-12-01 10:54:41 | search open -> ALLOWED
+2026-12-01 10:55:25 | search  -> ALLOWED
+2026-12-01 10:55:56 | UNKNOWN: chrome
+2026-12-01 10:56:03 | UNKNOWN: date
+2026-12-01 10:56:18 | UNKNOWN: chromo kholo
+2026-12-01 10:56:38 | open_app chrome -> ALLOWED
+2026-12-01 10:57:18 | UNKNOWN: youtube.com
+2026-12-01 10:57:47 | website youtube.com -> ALLOWED
