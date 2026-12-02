@@ -49,3 +49,93 @@ ok bye,exit
 goodbye,exit
 program band kar do,exit
 chalo bye,exit
+abhi time kya hai,time
+kitne baje hain,time
+what time is it,time
+aaj ki date batao,time
+tell me the time,time
+waqt batao,time
+aaj kya tarikh hai,time
+current date and time,time
+take a screenshot,screenshot
+screenshot lo,screenshot
+screen ki photo lo,screenshot
+capture my screen,screenshot
+screenshot le lo,screenshot
+screen shot kro,screenshot
+save screenshot,screenshot
+meri screen capture karo,screenshot
+volume up,volume_up
+awaz badhao,volume_up
+volume zyada karo,volume_up
+increase the volume,volume_up
+sound tez karo,volume_up
+awaz unchi karo,volume_up
+make it louder,volume_up
+volume barhao,volume_up
+volume down,volume_down
+awaz kam karo,volume_down
+volume ghatao,volume_down
+decrease the volume,volume_down
+sound halka karo,volume_down
+make it quieter,volume_down
+volume kam kro,volume_down
+awaz neechi karo,volume_down
+mute,mute
+mute kar do,mute
+sound band karo,mute
+silent kar do,mute
+mute the sound,mute
+awaz mute karo,mute
+unmute,mute
+awaz band kar do,mute
+volume badha do,volume_up
+awaz thori tez karo,volume_up
+sound up karo,volume_up
+volume full karo,volume_up
+volume increase karo,volume_up
+awaz zyada kar do,volume_up
+turn the volume up,volume_up
+raise the volume,volume_up
+louder please,volume_up
+awaz bohat kam hai barhao,volume_up
+volume thora sa kam karo,volume_down
+awaz thori halki karo,volume_down
+sound down karo,volume_down
+volume low karo,volume_down
+volume decrease karo,volume_down
+awaz kam kar do,volume_down
+turn the volume down,volume_down
+lower the volume,volume_down
+quieter please,volume_down
+awaz bohat zyada hai ghatao,volume_down
+python ke bare mein search karo,search
+machine learning kya hai dhundo,search
+google par flask tutorial talash karo,search
+search karo best phone under 50000,search
+mujhe weather ka pata karo google par,search
+find me a good laptop,search
+cricket news google karo,search
+look for python courses,search
+python seekhna hai search karo,search
+kaise banate hain biryani search karo,search
+abhi waqt kya hua hai,time
+time batao,time
+aaj date kya hai,time
+what is the date today,time
+kitna time hua hai,time
+screenshot capture karo,screenshot
+screen ka screenshot lo,screenshot
+take screenshot now,screenshot
+mera screen save karo image mein,screenshot
+screenshot nikalo,screenshot
+chrome open karo,open_app
+notepad chalu karo,open_app
+calculator open kar do,open_app
+vscode shuru karo,open_app
+mujhe paint chahiye,open_app
+chrome band karo,close_app
+calculator close kar do,close_app
+vscode band kar do,close_app
+paint ko band karo,close_app
+notepad close karo,close_app

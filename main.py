@@ -2,6 +2,19 @@ from friday.brain import parse
 from friday import actions
 from friday.safety import ask_permission, log
 
+HANDLERS = {
+    "open_app": actions.open_app,
+    "close_app": actions.close_app,
+    "search": actions.google_search,
+    "website": actions.open_website,
+    "volume_up": lambda _: actions.volume("up"),
+    "volume_down": lambda _: actions.volume("down"),
+    "mute": lambda _: actions.volume("mute"),
+    "screenshot": lambda _: actions.screenshot(),
+    "time": lambda _: actions.tell_time(),
+}
+NO_PERMISSION = {"time"}  # sirf info, koi system change nahi
+
 print("Friday ready. 'exit' likho band karne ke liye.")
 
 while True:
@@ -16,10 +29,7 @@ while True:
         log(f"UNKNOWN: {text}")
         continue
 
-    if ask_permission(f"{intent} {arg}"):
-        if intent == "open_app":   print("Friday:", actions.open_app(arg))
-        elif intent == "close_app": print("Friday:", actions.close_app(arg))
-        elif intent == "search":    print("Friday:", actions.google_search(arg))
-        elif intent == "website":   print("Friday:", actions.open_website(arg))
+    if intent in NO_PERMISSION or ask_permission(f"{intent} {arg or ''}".strip()):
+        print("Friday:", HANDLERS[intent](arg))
     else:
         print("Friday: Theek hai, cancel.")

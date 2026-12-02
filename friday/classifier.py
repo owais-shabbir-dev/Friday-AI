@@ -3,6 +3,7 @@ import os
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
+from sklearn.pipeline import make_pipeline, make_union
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "intents.csv")
 _model = None
@@ -12,11 +13,12 @@ def _train():
     with open(PATH, encoding="utf-8") as f:
         for row in csv.DictReader(f):
             texts.append(row["text"].lower())
-            labels.append(row["intent"])
-    model = make_pipeline(
+            labels.append("volume" if row["intent"] in ("volume_up", "volume_down") else row["intent"])
+    features = make_union(
+        TfidfVectorizer(analyzer="word", ngram_range=(1, 2)),
         TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4)),
-        LogisticRegression(C=10, max_iter=1000),
-    )
+        )
+    model = make_pipeline(features, LogisticRegression(C=20, max_iter=2000, class_weight="balanced"))
     model.fit(texts, labels)
     return model
 

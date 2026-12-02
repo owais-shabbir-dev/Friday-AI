@@ -1,7 +1,7 @@
 import subprocess
 import webbrowser
 import urllib.parse
-
+import ctypes, datetime, os
 # naam: (open command, process name close karne ke liye)
 APPS = {
     "notepad":    ("notepad", "notepad.exe"),
@@ -30,3 +30,25 @@ def open_website(url):
         url = "https://" + url
     webbrowser.open(url)
     return f"{url} khul rahi hai"
+
+
+VK = {"up": 0xAF, "down": 0xAE, "mute": 0xAD}
+
+def _press(vk, times=1):
+    for _ in range(times):
+        ctypes.windll.user32.keybd_event(vk, 0, 0, 0)
+        ctypes.windll.user32.keybd_event(vk, 0, 2, 0)
+
+def volume(direction):
+    _press(VK[direction], 1 if direction == "mute" else 5)
+    return f"volume {direction}"
+
+def tell_time():
+    return datetime.datetime.now().strftime("Abhi %I:%M %p hai, %A %d %B %Y")
+
+def screenshot():
+    from PIL import ImageGrab
+    os.makedirs("screenshots", exist_ok=True)
+    path = f"screenshots/shot_{datetime.datetime.now():%Y%m%d_%H%M%S}.png"
+    ImageGrab.grab().save(path)
+    return f"screenshot save ho gaya: {path}"
