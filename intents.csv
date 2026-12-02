@@ -1,0 +1,51 @@
+text,intent
+open notepad,open_app
+notepad kholo,open_app
+mujhe notepad chahiye,open_app
+notepad ko start kar do,open_app
+chrome shuru karo,open_app
+launch calculator,open_app
+calculator chalao,open_app
+vscode open karo,open_app
+paint kholo,open_app
+please open chrome,open_app
+close notepad,close_app
+notepad band karo,close_app
+notepad ko hata do,close_app
+chrome ko off karo,close_app
+calculator band kar do,close_app
+shut down paint,close_app
+kill chrome,close_app
+vscode close karo,close_app
+exit chrome,close_app
+paint bnd kro,close_app
+google search python,search
+python tutorial dhundo,search
+search for best laptops,search
+cricket score talash karo,search
+python ke bare mein batao,search
+find weather in faisalabad,search
+mujhe machine learning ke bare mein dhoondo,search
+google karo flask tutorial,search
+look up data science courses,search
+news search karo,search
+youtube.com kholo,website
+open github.com,website
+facebook.com par jao,website
+go to instagram.com,website
+chatgpt.com open karo,website
+visit stackoverflow.com,website
+gmail.com chalao,website
+linkedin.com kholo,website
+open kaggle.com,website
+daraz.pk par jao,website
+exit,exit
+quit,exit
+bye friday,exit
+khuda hafiz,exit
+allah hafiz,exit
+band karo friday,exit
+ok bye,exit
+goodbye,exit
+program band kar do,exit
+chalo bye,exit

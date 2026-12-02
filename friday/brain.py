@@ -1,3 +1,4 @@
+from friday.classifier import predict
 from friday.actions import APPS
 
 EXIT_WORDS   = ["exit", "quit", "bye", "khuda hafiz", "allah hafiz"]
@@ -32,5 +33,23 @@ def parse(text):
             return "website", site
         if app:
             return "open_app", app
+
+    # Fallback: ML guess
+    intent, conf = predict(text)
+    words = text.split()
+    extra = {"ke", "bare", "batao", "mujhe", "please", "go", "to", "visit", "look", "up"}
+
+    if intent in ("open_app", "close_app") and app:
+        return intent, app
+    if intent == "website":
+        site = next((w for w in words if "." in w), None)
+        if site:
+            return "website", site
+    if intent == "search":
+        query = " ".join(w for w in words if w not in FILLER and w not in extra)
+        if query:
+            return "search", query
+    if intent == "exit":
+        return "exit", None
 
     return "unknown", None
