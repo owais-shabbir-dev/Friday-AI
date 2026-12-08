@@ -15,8 +15,14 @@ def has(text, words):
     return any(w in text for w in words)
 
 def parse(text):
-    """Return (intent, argument)"""
-    text = text.lower().strip()
+    original = text.strip()
+    text = original.lower()
+    if text.startswith(("type ", "likho ")):
+        return "type", original.split(" ", 1)[1]
+    if text in ("enter", "press enter", "enter dabao"):
+        return "press", "enter"
+    if "scroll" in text:
+        return "scroll", ("up" if ("up" in text or "upar" in text) else "down")
 
     if has(text, EXIT_WORDS):
         return "exit", None

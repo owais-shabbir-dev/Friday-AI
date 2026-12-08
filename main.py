@@ -12,6 +12,9 @@ HANDLERS = {
     "mute": lambda _: actions.volume("mute"),
     "screenshot": lambda _: actions.screenshot(),
     "time": lambda _: actions.tell_time(),
+    "type": actions.type_text,
+    "press": actions.press,
+    "scroll": actions.scroll,
 }
 NO_PERMISSION = {"time"}  # sirf info, koi system change nahi
 

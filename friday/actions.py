@@ -1,3 +1,4 @@
+import time, pyautogui
 import subprocess
 import webbrowser
 import urllib.parse
@@ -52,3 +53,34 @@ def screenshot():
     path = f"screenshots/shot_{datetime.datetime.now():%Y%m%d_%H%M%S}.png"
     ImageGrab.grab().save(path)
     return f"screenshot save ho gaya: {path}"
+
+
+pyautogui.FAILSAFE = True   # mouse ko screen ke top-left corner mein le jao to sab ruk jayega
+pyautogui.PAUSE = 0.3
+
+import pygetwindow as gw
+
+def type_text(text, window="Notepad"):
+    wins = gw.getWindowsWithTitle(window)
+    if wins:
+        try:
+            w = wins[0]
+            if w.isMinimized:
+                w.restore()
+            w.activate()
+        except Exception:
+            pass
+        time.sleep(1)
+    else:
+        print("Window nahi mili, 5 second mein khud click karo...")
+        time.sleep(5)
+    pyautogui.write(text, interval=0.05)
+    return f"type kiya: {text}"
+
+def press(key):
+    pyautogui.press(key)
+    return f"{key} dabaya"
+
+def scroll(direction):
+    pyautogui.scroll(500 if direction == "up" else -500)
+    return f"scroll {direction}"
