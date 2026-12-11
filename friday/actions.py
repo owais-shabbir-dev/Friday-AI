@@ -84,3 +84,10 @@ def press(key):
 def scroll(direction):
     pyautogui.scroll(500 if direction == "up" else -500)
     return f"scroll {direction}"
+def click_at(x, y):
+    pyautogui.click(x, y)
+    return f"click ({x}, {y})"
+
+def hotkey(*keys):
+    pyautogui.hotkey(*keys)
+    return "+".join(keys) + " dabaya"

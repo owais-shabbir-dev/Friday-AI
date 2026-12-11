@@ -1,6 +1,7 @@
 from friday.brain import parse
 from friday import actions
 from friday.safety import ask_permission, log
+from friday import vision
 
 HANDLERS = {
     "open_app": actions.open_app,
@@ -15,6 +16,9 @@ HANDLERS = {
     "type": actions.type_text,
     "press": actions.press,
     "scroll": actions.scroll,
+    "click_text": vision.click_text,
+    "hotkey": lambda keys: actions.hotkey(*keys),
+    "read_screen": lambda _: vision.read_screen()[:500],
 }
 NO_PERMISSION = {"time"}  # sirf info, koi system change nahi
 

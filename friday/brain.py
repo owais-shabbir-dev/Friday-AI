@@ -17,6 +17,13 @@ def has(text, words):
 def parse(text):
     original = text.strip()
     text = original.lower()
+    if text.startswith(("click ", "dabao ")):
+        return "click_text", original.split(" ", 1)[1]
+    if text.startswith("ctrl ") or text.startswith("hotkey "):
+        keys = [k for k in text.replace("+", " ").split() if k not in ("hotkey", "dabao")]
+        return "hotkey", keys
+    if text in ("screen padho", "read screen", "screen par kya hai"):
+        return "read_screen", None
     if text.startswith(("type ", "likho ")):
         return "type", original.split(" ", 1)[1]
     if text in ("enter", "press enter", "enter dabao"):
