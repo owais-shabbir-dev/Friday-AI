@@ -15,15 +15,11 @@ def has(text, words):
     return any(w in text for w in words)
 
 def parse(text):
+    """Return (intent, argument)"""
     original = text.strip()
     text = original.lower()
-    if text.startswith(("click ", "dabao ")):
-        return "click_text", original.split(" ", 1)[1]
-    if text.startswith("ctrl ") or text.startswith("hotkey "):
-        keys = [k for k in text.replace("+", " ").split() if k not in ("hotkey", "dabao")]
-        return "hotkey", keys
-    if text in ("screen padho", "read screen", "screen par kya hai"):
-        return "read_screen", None
+
+    # --- computer control (original case chahiye type ke liye) ---
     if text.startswith(("type ", "likho ")):
         return "type", original.split(" ", 1)[1]
     if text in ("enter", "press enter", "enter dabao"):
@@ -31,6 +27,18 @@ def parse(text):
     if "scroll" in text:
         return "scroll", ("up" if ("up" in text or "upar" in text) else "down")
 
+    # --- screen aur click ---
+    if text in ("screen padho", "read screen", "screen par kya hai"):
+        return "read_screen", None
+    if text.startswith(("read ", "padho ")):
+        return "read_window", original.split(" ", 1)[1]
+    if text.startswith(("click ", "dabao ")):
+        return "click_text", original.split(" ", 1)[1]
+    if text.startswith(("ctrl ", "hotkey ", "alt ")):
+        keys = [k for k in text.replace("+", " ").split() if k not in ("hotkey", "dabao")]
+        return "hotkey", keys
+
+    # --- baqi commands ---
     if has(text, EXIT_WORDS):
         return "exit", None
 
@@ -80,8 +88,6 @@ def parse(text):
             return "search", query
     if intent == "volume":
         return ("volume_down" if has(text, DOWN_WORDS) else "volume_up"), None
-    if intent in ("time", "screenshot", "mute"):
-        return intent, None
     if intent in ("time", "screenshot", "mute"):
         return intent, None
     if intent == "exit":

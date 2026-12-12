@@ -1,7 +1,8 @@
+import time
 from friday.brain import parse
-from friday import actions
+from friday import actions, vision
+from friday.planner import make_plan
 from friday.safety import ask_permission, log
-from friday import vision
 
 HANDLERS = {
     "open_app": actions.open_app,
@@ -19,20 +20,59 @@ HANDLERS = {
     "click_text": vision.click_text,
     "hotkey": lambda keys: actions.hotkey(*keys),
     "read_screen": lambda _: vision.read_screen()[:500],
+    "read_window": lambda t: vision.read_window_text(t.title())[:500],
+    "wait": lambda s: (time.sleep(float(s)), f"{s} second ruka")[1],
 }
-NO_PERMISSION = {"time"}  # sirf info, koi system change nahi
+NO_PERMISSION = {"time", "wait"}  # sirf info ya intezar
 
-print("Friday ready. 'exit' likho band karne ke liye.")
+def run_agent(goal):
+    print("Friday: soch raha hoon (pehli dafa 10-20 second lag sakte hain)...")
+    try:
+        steps = make_plan(goal)
+    except Exception as e:
+        print("Friday: planner chala nahi:", e, "\n(Ollama chal raha hai? 'ollama serve')")
+        return
+    if not steps:
+        print("Friday: plan nahi ban saka, goal dobara likho.")
+        return
+
+    print("\nPlan:")
+    for i, s in enumerate(steps, 1):
+        print(f"  {i}. {s['tool']} -> {s['arg']}")
+    log(f"PLAN for '{goal}': {steps}")
+
+    if not ask_permission("yeh poora plan chalao"):
+        print("Friday: plan cancel.")
+        return
+
+    for i, s in enumerate(steps, 1):
+        tool, arg = s["tool"], s["arg"]
+        print(f"\n[{i}/{len(steps)}] {tool} {arg}")
+        try:
+            print("Friday:", HANDLERS[tool](arg))
+        except Exception as e:
+            print("Friday: step fail:", e)
+            log(f"STEP FAILED {tool} {arg}: {e}")
+            break
+        time.sleep(2.5 if tool in ("open_app", "website", "search") else 1)
+    print("\nFriday: plan khatam.")
+
+print("Friday ready. 'agent <goal>' likho multi-step kaam ke liye, 'exit' band karne ke liye.")
 
 while True:
     text = input("\nYou: ")
+
+    if text.lower().startswith(("agent ", "goal ")):
+        run_agent(text.split(" ", 1)[1])
+        continue
+
     intent, arg = parse(text)
 
     if intent == "exit":
         print("Friday: Allah hafiz!")
         break
     if intent == "unknown":
-        print("Friday: Samajh nahi aya, dobara try karo.")
+        print("Friday: Samajh nahi aya. Multi-step kaam ke liye 'agent ...' likho.")
         log(f"UNKNOWN: {text}")
         continue
 

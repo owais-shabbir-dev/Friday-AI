@@ -3,6 +3,7 @@ import subprocess
 import webbrowser
 import urllib.parse
 import ctypes, datetime, os
+import pygetwindow as gw
 # naam: (open command, process name close karne ke liye)
 APPS = {
     "notepad":    ("notepad", "notepad.exe"),
@@ -91,3 +92,16 @@ def click_at(x, y):
 def hotkey(*keys):
     pyautogui.hotkey(*keys)
     return "+".join(keys) + " dabaya"
+def focus_window(title):
+    wins = gw.getWindowsWithTitle(title)
+    if not wins:
+        return False
+    w = wins[0]
+    try:
+        if w.isMinimized:
+            w.restore()
+        w.activate()
+    except Exception:
+        pass
+    time.sleep(1)
+    return True
