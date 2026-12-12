@@ -3,6 +3,7 @@ from friday.brain import parse
 from friday import actions, vision
 from friday.planner import make_plan
 from friday.safety import ask_permission, log
+from friday.verify import verify
 
 HANDLERS = {
     "open_app": actions.open_app,
@@ -48,13 +49,33 @@ def run_agent(goal):
     for i, s in enumerate(steps, 1):
         tool, arg = s["tool"], s["arg"]
         print(f"\n[{i}/{len(steps)}] {tool} {arg}")
-        try:
-            print("Friday:", HANDLERS[tool](arg))
-        except Exception as e:
-            print("Friday: step fail:", e)
-            log(f"STEP FAILED {tool} {arg}: {e}")
+        ok = False
+        for attempt in (1, 2):
+            try:
+                print("Friday:", HANDLERS[tool](arg))
+            except Exception as e:
+                print("Friday: step fail:", e)
+                log(f"STEP FAILED {tool} {arg}: {e}")
+                break
+            time.sleep(2.5 if tool in ("open_app", "website", "search") else 1)
+            result = verify(tool, arg)
+            if result is None:
+                print("   (is step ko verify nahi kar sakta, aage barh raha hoon)")
+                ok = True
+                break
+            if result:
+                print("   [OK] verify ho gaya")
+                log(f"VERIFIED {tool} {arg}")
+                ok = True
+                break
+            print("   [FAIL] kaam hua nahi nazar aaya")
+            log(f"VERIFY FAILED {tool} {arg}")
+            if attempt == 1 and ask_permission(f"step {i} dobara try karo"):
+                continue
             break
-        time.sleep(2.5 if tool in ("open_app", "website", "search") else 1)
+        if not ok:
+            print("Friday: plan yahan rok diya.")
+            return
     print("\nFriday: plan khatam.")
 
 print("Friday ready. 'agent <goal>' likho multi-step kaam ke liye, 'exit' band karne ke liye.")
