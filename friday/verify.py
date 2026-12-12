@@ -1,10 +1,28 @@
 import glob
 import os
 import time
+import cv2
 import pygetwindow as gw
+from friday import vision
 
 TITLES = {"notepad": "Notepad", "calculator": "Calculator", "chrome": "Chrome",
           "vscode": "Visual Studio Code", "paint": "Paint"}
+
+_before = None
+
+def _small():
+    return cv2.resize(cv2.cvtColor(vision.capture(), cv2.COLOR_BGR2GRAY), (480, 270))
+
+def snapshot():
+    """Action se pehle screen ki tasveer lo."""
+    global _before
+    _before = _small()
+
+def screen_changed():
+    if _before is None:
+        return None
+    diff = cv2.absdiff(_before, _small())
+    return float((diff > 25).mean()) > 0.001
 
 def _window_exists(text):
     text = text.lower()
@@ -45,6 +63,8 @@ def check(tool, arg):
     if tool == "screenshot":
         files = glob.glob("screenshots/*.png")
         return bool(files) and time.time() - max(os.path.getmtime(f) for f in files) < 15
+    if tool in ("click_text", "hotkey", "press", "scroll"):
+        return screen_changed()
     return None
 
 def verify(tool, arg, timeout=8):

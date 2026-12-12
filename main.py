@@ -1,9 +1,9 @@
 import time
 from friday.brain import parse
-from friday import actions, vision
+from friday import actions, vision, db
 from friday.planner import make_plan
+from friday.verify import verify, snapshot
 from friday.safety import ask_permission, log
-from friday.verify import verify
 
 HANDLERS = {
     "open_app": actions.open_app,
@@ -26,6 +26,7 @@ HANDLERS = {
 }
 NO_PERMISSION = {"time", "wait"}  # sirf info ya intezar
 
+
 def run_agent(goal):
     print("Friday: soch raha hoon (pehli dafa 10-20 second lag sakte hain)...")
     try:
@@ -46,24 +47,30 @@ def run_agent(goal):
         print("Friday: plan cancel.")
         return
 
+    run_id = db.start_run(goal, steps)
     for i, s in enumerate(steps, 1):
         tool, arg = s["tool"], s["arg"]
         print(f"\n[{i}/{len(steps)}] {tool} {arg}")
         ok = False
         for attempt in (1, 2):
+            snapshot()  # action se pehle screen ki tasveer
             try:
-                print("Friday:", HANDLERS[tool](arg))
+                result = HANDLERS[tool](arg)
+                print("Friday:", result)
             except Exception as e:
+                result = f"ERROR: {e}"
                 print("Friday: step fail:", e)
                 log(f"STEP FAILED {tool} {arg}: {e}")
+                db.log_step(run_id, i, tool, arg, result, "error")
                 break
             time.sleep(2.5 if tool in ("open_app", "website", "search") else 1)
-            result = verify(tool, arg)
-            if result is None:
+            v = verify(tool, arg)
+            db.log_step(run_id, i, tool, arg, result, v)
+            if v is None:
                 print("   (is step ko verify nahi kar sakta, aage barh raha hoon)")
                 ok = True
                 break
-            if result:
+            if v:
                 print("   [OK] verify ho gaya")
                 log(f"VERIFIED {tool} {arg}")
                 ok = True
@@ -74,10 +81,14 @@ def run_agent(goal):
                 continue
             break
         if not ok:
+            db.finish_run(run_id, "failed")
             print("Friday: plan yahan rok diya.")
             return
+    db.finish_run(run_id, "done")
     print("\nFriday: plan khatam.")
 
+
+db.init()
 print("Friday ready. 'agent <goal>' likho multi-step kaam ke liye, 'exit' band karne ke liye.")
 
 while True:
