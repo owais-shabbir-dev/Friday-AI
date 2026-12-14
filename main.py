@@ -4,6 +4,7 @@ from friday import actions, vision, db
 from friday.planner import make_plan
 from friday.verify import verify, snapshot
 from friday.safety import ask_permission, log
+from friday import extra
 
 HANDLERS = {
     "open_app": actions.open_app,
@@ -24,7 +25,8 @@ HANDLERS = {
     "read_window": lambda t: vision.read_window_text(t.title())[:500],
     "wait": lambda s: (time.sleep(float(s)), f"{s} second ruka")[1],
 }
-NO_PERMISSION = {"time", "wait"}  # sirf info ya intezar
+HANDLERS.update(extra.HANDLERS)
+NO_PERMISSION = {"time", "wait"} | extra.NO_PERMISSION  # sirf info ya intezar
 
 
 def run_agent(goal):
@@ -92,13 +94,22 @@ db.init()
 print("Friday ready. 'agent <goal>' likho multi-step kaam ke liye, 'exit' band karne ke liye.")
 
 while True:
-    text = input("\nYou: ")
+    text = input("\nYou (type likho, ya 'v' dabao bolne ke liye): ").strip()
+
+    if text.lower() in ("v", "voice"):
+        from friday import voice
+        text = voice.listen(6).strip(" .,!?")
+        if not text:
+            print("Friday: kuch sunai nahi diya.")
+            continue
+        print("You (voice):", text)
 
     if text.lower().startswith(("agent ", "goal ")):
         run_agent(text.split(" ", 1)[1])
         continue
 
-    intent, arg = parse(text)
+    cmd = extra.parse_extra(text)
+    intent, arg = cmd if cmd else parse(text)
 
     if intent == "exit":
         print("Friday: Allah hafiz!")

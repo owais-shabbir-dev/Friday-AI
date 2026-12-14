@@ -105,3 +105,28 @@ def focus_window(title):
         pass
     time.sleep(1)
     return True
+def get_clipboard():
+    import tkinter as tk
+    r = tk.Tk()
+    r.withdraw()
+    try:
+        return r.clipboard_get()
+    except Exception:
+        return ""
+    finally:
+        r.destroy()
+
+def paste_text(text, window="Notepad"):
+    import tkinter as tk
+    if not (window and focus_window(window)):
+        print("Jahan paste karna hai wahan click karo (4 second)...")
+        time.sleep(4)
+    r = tk.Tk()
+    r.withdraw()
+    r.clipboard_clear()
+    r.clipboard_append(text)
+    r.update()
+    pyautogui.hotkey("ctrl", "v")
+    time.sleep(0.5)
+    r.destroy()
+    return "text paste ho gaya"
