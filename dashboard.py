@@ -8,7 +8,7 @@ import pandas as pd
 import requests
 import streamlit as st
 
-from friday import actions, core, db, llm, extra, vision
+from friday import actions, core, db, llm, extra, vision, writing
 
 st.set_page_config(page_title="Friday", page_icon="🤖", layout="wide")
 db.init()
@@ -160,31 +160,80 @@ with tab_chat:
             st.rerun()
 
 with tab_write:
+    KIND_LABELS = {"🤖 Auto": "auto"}
+    KIND_LABELS.update({writing.KINDS[k]["label"]: k for k in writing.KIND_ORDER})
+    LANGS = {"Auto": "auto", "English": "en", "Roman Urdu": "roman", "Urdu": "urdu"}
+    LANG_NAMES = {"en": "English", "roman": "Roman Urdu", "urdu": "Urdu"}
+
     mode = st.radio("Mode", ["✍️ Naya likho", "↩️ Reply do"], horizontal=True)
-    c1, c2 = st.columns(2)
+    c1, c2, c3 = st.columns(3)
     tone = c1.selectbox("Andaz", ["polite and short", "formal", "friendly", "professional", "detailed"])
-    lang = c2.selectbox("Zubaan", ["English", "Roman Urdu", "Urdu"])
+    lang = LANGS[c2.selectbox("Zubaan", list(LANGS))]
     if mode.startswith("✍️"):
-        prompt = st.text_area("Kya likhna hai?", placeholder="short leave application for my teacher", height=110)
+        kind = KIND_LABELS[c3.selectbox("Qism", list(KIND_LABELS))]
+        prompt = st.text_area("Kya likhwana hai?", height=110,
+                              placeholder="mail draft likho: university se transcript mangni hai")
         ready = prompt.strip()
-        full = f"Write this in {lang}, tone: {tone}. Task: {prompt}"
+        used_kind, used_lang = writing.resolve(prompt, kind, lang)
+        make = lambda: writing.compose(prompt, kind, lang, tone, stream=True)
     else:
         if st.button("📋 Clipboard se message lo"):
             ss.msg_in = actions.get_clipboard()
         msg = st.text_area("Jis message ka reply dena hai", key="msg_in", height=130)
+        hint = st.text_input("Reply mein kya kehna hai? (optional)",
+                             placeholder="jaise: kal shaam 6 baje aa jaunga")
         ready = msg.strip()
-        full = f"Message I received:\n{msg}\n\nWrite a reply in {lang}, tone: {tone}."
+        used_kind, used_lang = "whatsapp", writing.pick_lang("whatsapp", hint, lang, incoming=msg)
+        make = lambda: writing.reply(msg, tone, lang, stream=True, instruction=hint)
 
-    if st.button("⚡ Generate", type="primary", disabled=not ready):
-        with st.spinner("Likh raha hoon..."):
-            try:
-                ss.draft_box = llm.ask(full, extra.WRITE_SYS)
-            except Exception as e:
-                st.error(f"Model se jawab nahi aaya: {e}")
+    gen = st.button("⚡ Generate (dobara dabao to naya likhega)", type="primary", disabled=not ready)
+    if ready:
+        st.caption(f"Qism: {writing.KINDS[used_kind]['label']}  •  Zubaan: {LANG_NAMES[used_lang]}")
 
-    st.text_area("Draft (edit kar sakte ho)", key="draft_box", height=230)
-    d1, d2 = st.columns(2)
+    draft_area = st.container()     # draft upar dikhega
+    bar = st.container()            # buttons draft ke neeche, lekin pehle process honge
+    act = None
     has_draft = bool(ss.draft_box.strip())
+    with bar:
+        r1 = st.columns(3)
+        r2 = st.columns(3)
+        if r1[0].button("✂️ Chhota karo", disabled=not has_draft, key="w_short"):
+            act = "shorter"
+        if r1[1].button("🎩 Zyada formal", disabled=not has_draft, key="w_formal"):
+            act = "formal"
+        if r1[2].button("😊 Dostana", disabled=not has_draft, key="w_friendly"):
+            act = "friendly"
+        if r2[0].button("🌐 Urdu mein", disabled=not has_draft, key="w_urdu"):
+            act = "urdu"
+        if r2[1].button("🔤 Roman Urdu mein", disabled=not has_draft, key="w_roman"):
+            act = "roman"
+        if r2[2].button("🇬🇧 English mein", disabled=not has_draft, key="w_english"):
+            act = "english"
+
+    job = None
+    if gen:
+        job = make
+    elif act:
+        job = lambda: writing.refine(ss.draft_box, act, stream=True)
+    if job:
+        with draft_area:
+            slot = st.empty()
+            try:
+                with slot.container():
+                    text = st.write_stream(job())
+                ss.draft_box = text.strip()
+                done = True
+            except Exception as e:
+                slot.empty()
+                st.error(f"Jawab nahi aaya: {e}")
+                done = False
+        if done:
+            st.rerun()
+
+    with draft_area:
+        st.text_area("Draft (edit kar sakte ho)", key="draft_box", height=260)
+    has_draft = bool(ss.draft_box.strip())
+    d1, d2 = st.columns(2)
     if d1.button("📝 Notepad mein paste", disabled=not has_draft):
         st.toast(actions.paste_text(ss.draft_box))
     if d2.button("📌 Jahan click karo wahan paste", disabled=not has_draft):

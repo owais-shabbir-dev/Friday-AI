@@ -1,6 +1,6 @@
 from friday import llm
 
-ALLOWED = {"open_app", "close_app", "search", "website", "type", "press", "hotkey",
+ALLOWED = {"open_app", "close_app", "search", "website", "type", "write", "press", "hotkey",
            "click_text", "scroll", "read_window", "screenshot", "volume_up",
            "volume_down", "mute", "time", "write", "wait"}
 
@@ -12,7 +12,8 @@ Tools:
 - close_app: same app names
 - search: arg is the search query (opens Google)
 - website: arg is a domain like youtube.com
-- type: arg is the exact text to type into the open Notepad
+- type: arg is the exact words to type, only when the user dictated those exact words
+- write: arg is a short description of WHAT to write, e.g. "email to my university asking for my transcript". Friday writes it with AI and pastes it into the open Notepad. Use write (never type) whenever the user wants a mail, note, application, letter or any text composed for them. Keep the user's details and language request in arg.
 - press: arg is a key like enter, tab, esc
 - hotkey: arg is a list of keys like ["ctrl","s"]
 - click_text: arg is visible on-screen text to click
@@ -25,6 +26,8 @@ Tools:
 Examples:
 Goal: open notepad and write hello
 {"steps": [{"tool": "open_app", "arg": "notepad"}, {"tool": "type", "arg": "hello"}]}
+Goal: open notepad and write an email to my university asking for my transcript
+{"steps": [{"tool": "open_app", "arg": "notepad"}, {"tool": "write", "arg": "email to my university asking for my transcript"}]}
 Goal: search python tutorial on google then take a screenshot
 {"steps": [{"tool": "search", "arg": "python tutorial"}, {"tool": "wait", "arg": "3"}, {"tool": "screenshot", "arg": ""}]}
 Keep plans short (max 6 steps). Use only the tools above."""

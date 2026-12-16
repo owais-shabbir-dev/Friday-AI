@@ -1,4 +1,4 @@
-from friday import actions, llm
+from friday import actions, llm, writing
 from friday.safety import ask_permission
 
 WRITE_SYS = ("You write ready-to-use text only. No preface, no explanation, "
@@ -8,7 +8,7 @@ def _show(text):
     print("\n--- Friday ne likha ---\n" + text + "\n-----------------------")
 
 def write(prompt):
-    text = llm.ask(prompt, WRITE_SYS)
+    text = writing.compose(prompt)
     _show(text)
     if ask_permission("yeh text paste karun (Notepad ya active window mein)"):
         return actions.paste_text(text)
@@ -18,7 +18,7 @@ def reply(tone):
     msg = actions.get_clipboard()
     if not msg.strip():
         return "Clipboard khali hai. Pehle jis message ka reply dena hai use copy karo (Ctrl+C)."
-    text = llm.ask(f"Message I received:\n{msg}\n\nWrite a {tone or 'polite and short'} reply.", WRITE_SYS)
+    text = writing.reply(msg, tone)
     _show(text)
     if ask_permission("yeh reply paste karun (jahan click karoge wahan)"):
         return actions.paste_text(text, window=None)

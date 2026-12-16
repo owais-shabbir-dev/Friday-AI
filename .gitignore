@@ -185,3 +185,5 @@ friday.db
 models/
 friday/models/
 *.rar
+*.db
+*.sqlite3

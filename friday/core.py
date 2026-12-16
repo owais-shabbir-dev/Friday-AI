@@ -1,12 +1,12 @@
 import time
-from friday import actions, vision, llm, extra
+from friday import actions, vision, llm, extra, writing
 from friday.brain import parse
 from friday.planner import make_plan
 from friday.verify import verify, snapshot
 
 
 def _write(prompt):
-    text = llm.ask(prompt, extra.WRITE_SYS)
+    text = writing.compose(prompt)
     actions.paste_text(text)
     return "Likh kar paste kiya: " + text[:150]
 
@@ -15,8 +15,7 @@ def _reply(tone):
     msg = actions.get_clipboard()
     if not msg.strip():
         return "Clipboard khali hai. Pehle message copy karo (Ctrl+C)."
-    text = llm.ask(f"Message I received:\n{msg}\n\nWrite a {tone or 'polite and short'} reply.",
-                   extra.WRITE_SYS)
+    text = writing.reply(msg, tone)
     actions.paste_text(text, window=None)
     return "Reply paste kiya: " + text[:150]
 

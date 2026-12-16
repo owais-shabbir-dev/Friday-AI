@@ -60,7 +60,17 @@ pyautogui.FAILSAFE = True   # mouse ko screen ke top-left corner mein le jao to 
 pyautogui.PAUSE = 0.3
 
 import pygetwindow as gw
-
+def _paste_now(text):
+    """Jo window abhi khuli hai usi mein clipboard se paste (Urdu aur lamba text ke liye)."""
+    import tkinter as tk
+    r = tk.Tk()
+    r.withdraw()
+    r.clipboard_clear()
+    r.clipboard_append(text)
+    r.update()
+    pyautogui.hotkey("ctrl", "v")
+    time.sleep(0.5)
+    r.destroy()
 def type_text(text, window="Notepad"):
     wins = gw.getWindowsWithTitle(window)
     if wins:
@@ -75,7 +85,10 @@ def type_text(text, window="Notepad"):
     else:
         print("Window nahi mili, 5 second mein khud click karo...")
         time.sleep(5)
-    pyautogui.write(text, interval=0.05)
+        if text.isascii() and len(text) <= 80:
+            pyautogui.write(text, interval=0.05)
+        else:  # Urdu ya lamba text: pyautogui nahi likh sakta, clipboard se paste
+            _paste_now(text)
     return f"type kiya: {text}"
 
 def press(key):
