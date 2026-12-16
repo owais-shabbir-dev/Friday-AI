@@ -182,3 +182,6 @@ cython_debug/
 logs.txt 
 screenshots/
 friday.db
+models/
+friday/models/
+*.rar

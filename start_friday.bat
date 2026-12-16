@@ -1,5 +1,5 @@
 @echo off
-cd /d "C:\Users\Taj Tech\Documents\GitHub\Friday-AI"
+cd /d "%~dp0"
 call venv\Scripts\activate
 tasklist | find /i "ollama" >nul || start "" /min ollama serve
 start "" /min cmd /c "streamlit run dashboard.py"

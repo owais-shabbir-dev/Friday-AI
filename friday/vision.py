@@ -3,8 +3,10 @@ import cv2
 import numpy as np
 import pyautogui
 import pytesseract
+import pytesseract
+from friday import config
 
-pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+pytesseract.pytesseract.tesseract_cmd = config.tesseract_path()
 SCALE = 2  # image 2x bari karke parhte hain, phir coordinates wapas chhote karte hain
 
 def capture():

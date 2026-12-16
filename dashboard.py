@@ -77,10 +77,12 @@ def run_plan(p):
 with st.sidebar:
     st.title("🤖 Friday")
     st.caption("Local AI desktop agent")
-    if ollama_ok():
-        st.success("AI model chal raha hai")
-    else:
-        st.error("Ollama band hai. 'ollama serve' chalao")
+    private = st.toggle("🔒 Private mode (sirf local)", value=llm.is_private())
+    llm.set_private(private)
+    for row in llm.status():
+        st.caption(f"{row['icon']} **{row['name']}** — {row['note']}")
+    if llm.last_used:
+        st.caption(f"Aakhri jawab: {llm.last_used}")
 
     st.divider()
     st.subheader("Quick actions")
@@ -95,10 +97,10 @@ with st.sidebar:
 
     st.divider()
     if st.button("🎤 Bolo (voice)", type="primary"):
-        with st.spinner("Beep ke baad bolo..."):
+        with st.spinner("Sun raha hoon (6 second)... bolo!"):
             try:
                 from friday import voice
-                spoken = voice.voice_command()
+                spoken = voice.listen(6).strip(" .,!?")
             except Exception as e:
                 spoken = ""
                 st.error(f"Voice error: {e}")
@@ -106,7 +108,7 @@ with st.sidebar:
             ss.incoming = spoken
         else:
             st.warning("Kuch sunai nahi diya")
-    st.caption("Do beep: pehli par command lafz (write/search/agent), doosri par poori baat.")
+    st.caption("Button dabane ke baad 6 second ke andar poori command bolo.")
     st.caption("🛑 Emergency stop: mouse ko screen ke top-left corner mein le jao.")
 
 # ---------------- Main ----------------
