@@ -1,0 +1,14 @@
+{
+  "notepad": {"open": "notepad", "process": "notepad.exe", "title": "Notepad", "aliases": ["notepad", "note pad"]},
+  "calculator": {"open": "calc", "process": "CalculatorApp.exe", "title": "Calculator", "aliases": ["calculator", "calc"]},
+  "chrome": {"open": "chrome", "process": "chrome.exe", "title": "Chrome", "aliases": ["chrome", "google chrome"]},
+  "edge": {"open": "msedge", "process": "msedge.exe", "title": "Edge", "aliases": ["edge", "microsoft edge"]},
+  "vscode": {"open": "code", "process": "Code.exe", "title": "Visual Studio Code", "aliases": ["vscode", "vs code", "visual studio code"]},
+  "paint": {"open": "mspaint", "process": "mspaint.exe", "title": "Paint", "aliases": ["paint", "mspaint"]},
+  "word": {"open": "winword", "process": "WINWORD.EXE", "title": "Word", "aliases": ["word", "ms word", "microsoft word"]},
+  "excel": {"open": "excel", "process": "EXCEL.EXE", "title": "Excel", "aliases": ["excel", "ms excel", "microsoft excel"]},
+  "powerpoint": {"open": "powerpnt", "process": "POWERPNT.EXE", "title": "PowerPoint", "aliases": ["powerpoint", "power point", "ppt"]},
+  "settings": {"open": "ms-settings:", "process": "SystemSettings.exe", "title": "Settings", "aliases": ["settings", "setting"]},
+  "taskmanager": {"open": "taskmgr", "process": "Taskmgr.exe", "title": "Task Manager", "aliases": ["task manager", "taskmanager"]},
+  "explorer": {"open": "explorer", "process": "explorer.exe", "title": "File Explorer", "closeable": false, "aliases": ["file explorer", "explorer"]}
+}

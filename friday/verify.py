@@ -3,10 +3,9 @@ import os
 import time
 import cv2
 import pygetwindow as gw
-from friday import vision
+from friday import apps, vision
 
-TITLES = {"notepad": "Notepad", "calculator": "Calculator", "chrome": "Chrome",
-          "vscode": "Visual Studio Code", "paint": "Paint"}
+TITLES = apps.titles()
 
 _before = None
 

@@ -4,14 +4,20 @@ import webbrowser
 import urllib.parse
 import ctypes, datetime, os
 import pygetwindow as gw
-# naam: (open command, process name close karne ke liye)
-APPS = {
-    "notepad":    ("notepad", "notepad.exe"),
-    "calculator": ("calc", "CalculatorApp.exe"),
-    "chrome":     ("chrome", "chrome.exe"),
-    "vscode":     ("code", "Code.exe"),
-    "paint":      ("mspaint", "mspaint.exe"),
-}
+from friday import apps
+
+APPS = apps.APPS   # list apps.json se aati hai
+
+def open_app(name):
+    subprocess.Popen(f'start "" {APPS[name]["open"]}', shell=True)
+    return f"{name} khul raha hai"
+
+def close_app(name):
+    app = APPS[name]
+    if not app.get("closeable", True) or not app.get("process"):
+        return f"{name} ko band nahi karunga (safety)"
+    subprocess.run(["taskkill", "/IM", app["process"], "/F"], capture_output=True)
+    return f"{name} band kar diya"
 
 def open_app(name):
     cmd, _ = APPS[name]

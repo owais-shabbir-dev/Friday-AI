@@ -18,6 +18,7 @@ LOCAL_MODEL = config.get("OLLAMA_MODEL", "qwen2.5:1.5b")
 DEFAULT_SYSTEM = "You are Friday, a helpful assistant. Reply concisely."
 
 # Priority isi tarteeb mein hai. Model ka naam .env se badal sakte ho.
+# Priority isi tarteeb mein hai. Model ka naam .env se badal sakte ho.
 CLOUD = [
     {"name": "gemini", "key": "GEMINI_API_KEY",
      "base": "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -25,7 +26,8 @@ CLOUD = [
      "extra": {"reasoning_effort": "low"}},
     {"name": "groq", "key": "GROQ_API_KEY",
      "base": "https://api.groq.com/openai/v1",
-     "model_env": "GROQ_MODEL", "model": "llama-3.3-70b-versatile", "extra": {}},
+     "model_env": "GROQ_MODEL", "model": "openai/gpt-oss-120b",
+     "extra": {"reasoning_effort": "low"}},
     {"name": "openrouter", "key": "OPENROUTER_API_KEY",
      "base": "https://openrouter.ai/api/v1",
      "model_env": "OPENROUTER_MODEL", "model": "openrouter/free", "extra": {}},
@@ -101,8 +103,8 @@ def _body(p, messages, temperature, json_mode, stream, minimal=False):
     return body
 
 
-def _timeout(p):
-    return (5, 300) if p.get("local") else (10, 40)
+def _timeout(p):    
+    return (5, 300) if p.get("local") else (5, 20)
 
 
 def _post(p, messages, temperature, json_mode, stream):
@@ -134,10 +136,13 @@ def _mark_failed(p, err):
             wait = 3600      # galat ya band key
         elif status in (400, 404):
             wait = 600       # model ka naam masla
+        elif status >= 500:
+            wait = 90        # provider par load
         else:
             wait = 30
     else:
-        msg, wait = f"{type(err).__name__}: {str(err)[:120]}", 30
+        wait = 120 if isinstance(err, requests.Timeout) else 30
+        msg = f"{type(err).__name__}: {str(err)[:120]}"
     _errors[name] = msg
     if not p.get("local"):
         _cooldown[name] = time.time() + wait

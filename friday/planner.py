@@ -1,4 +1,4 @@
-from friday import llm
+from friday import apps, llm
 
 ALLOWED = {"open_app", "close_app", "search", "website", "type", "write", "press", "hotkey",
            "click_text", "scroll", "read_window", "screenshot", "volume_up",
@@ -8,7 +8,7 @@ SYSTEM = """You are Friday, a Windows desktop agent. Break the user's goal into 
 Reply ONLY with JSON: {"steps": [{"tool": "...", "arg": "..."}]}
 
 Tools:
-- open_app: arg is one of notepad, calculator, chrome, vscode, paint
+- open_app: arg is one of {APPS}
 - close_app: same app names
 - search: arg is the search query (opens Google)
 - website: arg is a domain like youtube.com
@@ -32,6 +32,7 @@ Goal: search python tutorial on google then take a screenshot
 {"steps": [{"tool": "search", "arg": "python tutorial"}, {"tool": "wait", "arg": "3"}, {"tool": "screenshot", "arg": ""}]}
 Keep plans short (max 6 steps). Use only the tools above."""
 
+SYSTEM = SYSTEM.replace("{APPS}", ", ".join(apps.names()))
 def _valid(obj):
     return isinstance(obj, dict) and isinstance(obj.get("steps"), list)
 
