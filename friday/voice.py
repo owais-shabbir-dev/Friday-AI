@@ -1,6 +1,7 @@
 import json
 import os
 import sounddevice as sd
+import numpy as np
 from vosk import Model, KaldiRecognizer, SetLogLevel
 
 SetLogLevel(-1)

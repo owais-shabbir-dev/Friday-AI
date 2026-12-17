@@ -98,7 +98,7 @@ while True:
 
     if text.lower() in ("v", "voice"):
         from friday import voice
-        text = voice.listen(6).strip(" .,!?")
+        text = voice.voice_command()
         if not text:
             print("Friday: kuch sunai nahi diya.")
             continue
