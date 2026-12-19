@@ -1,0 +1,78 @@
+<!doctype html><html lang="ur"><head><meta charset="utf-8"><title>Friday</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0e0b1a;--p:#171327;--p2:#201a36;--t:#ece8ff;--m:#9a93bd;--a:#8b5cf6;--ok:#34d399;--bad:#f87171;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;background:var(--bg);color:var(--t);font:15px system-ui,sans-serif}
+aside{width:240px;background:var(--p);padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+h1{margin:0;font-size:22px}small,.m{color:var(--m)}button,select,textarea,input{font:inherit;color:var(--t);background:var(--p2);border:1px solid #2e2650;border-radius:10px;padding:8px 12px}
+button{cursor:pointer}button:hover{border-color:var(--a)}button.pr{background:var(--a);border-color:var(--a)}button.st{background:#7f1d1d;border-color:#b91c1c;font-weight:600}
+button:disabled{opacity:.4;cursor:default}.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+nav{display:flex;gap:6px;padding:12px 16px 0}nav button{border-radius:10px 10px 0 0;border-bottom:0}nav button.on{background:var(--a);border-color:var(--a)}
+section{display:none;flex:1;min-height:0;padding:16px;flex-direction:column;gap:10px}section.on{display:flex}
+#chat{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.b{max-width:85%;padding:10px 14px;border-radius:14px;background:var(--p2);white-space:pre-wrap}.b.u{align-self:flex-end;background:var(--a)}
+.step{font-family:ui-monospace,monospace;font-size:13px}.row{display:flex;gap:8px}.row>input,.row>textarea{flex:1}
+textarea{width:100%;resize:vertical}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+</style></head><body>
+<aside><h1>🤖 Friday</h1><small>Local AI desktop agent</small>
+<div id="prov" class="m" style="font-size:13px"></div>
+<label><input type="checkbox" id="priv"> 🔒 Private mode (sirf local)</label>
+<div class="g"><button onclick="q('screenshot')">📸 Shot</button><button onclick="q('time')">🕒 Time</button>
+<button onclick="q('volume_up')">🔊 +</button><button onclick="q('volume_down')">🔉 −</button>
+<button onclick="q('mute')">🔇 Mute</button><button onclick="q('open_app','notepad')">📝 Notepad</button></div>
+<span id="qs" class="m" style="font-size:13px"></span><div style="flex:1"></div>
+<button class="st" onclick="stop()">🛑 STOP</button><small>Emergency: mouse ko screen ke top-left corner mein le jao</small></aside>
+<main><nav><button class="on" data-t="a">💬 Agent</button><button data-t="w">✍️ Writer</button><button data-t="h">📜 History</button></nav>
+<section id="a" class="on"><div id="chat"></div><div class="row"><button id="mic" onclick="mic()">🎤</button>
+<input id="inp" placeholder="Goal likho ya 🎤 dabao: open notepad and write hello" onkeydown="if(event.key=='Enter')send()">
+<button class="pr" onclick="send()">➤</button></div></section>
+<section id="w"><div class="row"><select id="mode"><option value="new">✍️ Naya likho</option><option value="reply">↩️ Reply do</option></select>
+<select id="tone"><option>polite and short</option><option>formal</option><option>friendly</option><option>professional</option><option>detailed</option></select>
+<select id="lang"><option value="auto">Auto</option><option value="en">English</option><option value="roman">Roman Urdu</option><option value="urdu">Urdu</option></select>
+<select id="kind"><option value="auto">🤖 Auto</option><option value="general">📝 Aam</option><option value="leave">📅 Chhutti</option><option value="email">✉️ Email</option><option value="letter">📄 Letter</option><option value="whatsapp">💬 Chat reply</option><option value="cv">🧾 CV</option><option value="note">🗒️ Note</option></select></div>
+<textarea id="req" rows="3" placeholder="Kya likhwana hai? (reply mode mein: jis message ka jawab dena hai)"></textarea>
+<input id="hint" placeholder="Reply mein kya kehna hai? (sirf reply mode, optional)">
+<div class="row"><button class="pr" id="gen" onclick="gen()">⚡ Generate</button><span id="wst" class="m"></span></div>
+<textarea id="draft" rows="10" placeholder="Draft yahan aaye ga (edit kar sakte ho)"></textarea>
+<div class="row" style="flex-wrap:wrap"><button onclick="rf('shorter')">✂️ Chhota</button><button onclick="rf('formal')">🎩 Formal</button><button onclick="rf('friendly')">😊 Dostana</button><button onclick="rf('urdu')">🌐 Urdu</button><button onclick="rf('roman')">🔤 Roman Urdu</button><button onclick="rf('english')">🇬🇧 English</button></div>
+<div class="row"><button onclick="paste(0)">📝 Notepad mein paste</button><button onclick="paste(1)">📌 Jahan click karo wahan paste</button><button onclick="navigator.clipboard.writeText(draft.value)">📋 Copy</button></div></section>
+<section id="h"><div id="hist"></div></section></main>
+<script>
+const TOKEN="__TOKEN__",HD={"X-Token":TOKEN,"Content-Type":"application/json"},$=id=>document.getElementById(id);
+const api=async(p,b)=>{const r=await fetch(p,b===undefined?{headers:HD}:{method:"POST",headers:HD,body:JSON.stringify(b)});return r.json()};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function add(cls,text){const d=document.createElement("div");d.className="b "+cls;d.textContent=text;$("chat").append(d);$("chat").scrollTop=1e9;return d}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button,section").forEach(e=>e.classList.remove("on"));b.classList.add("on");$(b.dataset.t).classList.add("on");if(b.dataset.t=="h")hist()});
+async function state(){const s=await api("/api/state");$("priv").checked=s.private;$("prov").innerHTML=s.providers.map(p=>`<div>${p.icon} <b>${p.name}</b> ${p.note}</div>`).join("")}
+$("priv").onchange=async e=>{await api("/api/private",{on:e.target.checked});state()};
+async function q(tool,arg){const r=await api("/api/quick",{tool,arg:arg||""});$("qs").textContent=r.text||r.error}
+const stop=()=>api("/api/stop",{});
+async function send(text){text=text||$("inp").value.trim();if(!text)return;$("inp").value="";add("u",text);const w=add("","Soch raha hoon...");
+ const p=await api("/api/plan",{text});if(p.error)return w.textContent=p.error;if(p.answer)return w.textContent=p.answer;
+ w.textContent=`Plan tayyar (${p.how}):\n`+p.steps.map((s,i)=>`${i+1}. ${s.tool} → ${Array.isArray(s.arg)?s.arg.join(" "):s.arg}`).join("\n");
+ const r=document.createElement("div");r.className="row";r.style.marginTop="8px";r.innerHTML='<button class="pr">✅ Approve & chalao</button><button>❌ Reject</button>';w.append(r);
+ r.children[1].onclick=()=>{r.remove();add("","Theek hai, plan cancel.")};
+ r.children[0].onclick=async()=>{r.remove();const o=add("step","");const j=await api("/api/run",{goal:p.goal,steps:p.steps});if(j.error)return o.textContent=j.error;
+  let n=0,t="";for(;;){const e=await api(`/api/run/${j.id}?since=${n}`);n=e.n;t+=e.ev.map(x=>`${x.mark} ${x.text}`).join("\n")+(e.ev.length?"\n":"");o.textContent=t||"Chal raha hai...";if(e.done){o.textContent+=e.failed?"\nPlan fail hua / ruk gaya":"\nPlan mukammal";break}await sleep(500)}}}
+let rec=null;async function mic(){const b=$("mic");if(rec){rec.stop();return}
+ let ms;try{ms=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return add("","Mic ki ijazat chahiye: "+e.message)}
+ const ch=[];rec=new MediaRecorder(ms);rec.ondataavailable=e=>ch.push(e.data);b.textContent="⏹️";
+ rec.onstop=async()=>{ms.getTracks().forEach(t=>t.stop());rec=null;b.textContent="🎤";const w=add("","Samajh raha hoon...");
+  try{const ab=await new Blob(ch).arrayBuffer(),dec=await new AudioContext().decodeAudioData(ab),n=Math.ceil(dec.duration*16000),oc=new OfflineAudioContext(1,n,16000),s=oc.createBufferSource();s.buffer=dec;s.connect(oc.destination);s.start();
+   const pcm=(await oc.startRendering()).getChannelData(0),v=new DataView(new ArrayBuffer(44+n*2)),W=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+   W(0,"RIFF");v.setUint32(4,36+n*2,true);W(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,"data");v.setUint32(40,n*2,true);
+   pcm.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));
+   const r=await(await fetch("/api/voice",{method:"POST",headers:{"X-Token":TOKEN},body:v.buffer})).json();w.remove();
+   if(r.text)send(r.text);else add("",r.error?"Voice error: "+r.error:"Kuch sunai nahi diya, dobara bolein")}catch(e){w.textContent="Voice error: "+e.message}};rec.start()}
+async function streamTo(path,body,out){const r=await fetch(path,{method:"POST",headers:HD,body:JSON.stringify(body)});if(!r.ok)throw new Error((await r.json()).error);
+ const rd=r.body.getReader(),dc=new TextDecoder();let t="";for(;;){const{done,value}=await rd.read();if(done)break;t+=dc.decode(value,{stream:true});out.value=t}return t}
+async function job(path,body){$("wst").textContent="Likh raha hoon...";$("gen").disabled=true;try{await streamTo(path,body,$("draft"));$("wst").textContent=""}catch(e){$("wst").textContent="Error: "+e.message}$("gen").disabled=false}
+const gen=()=>job("/api/write",{mode:$("mode").value,text:$("req").value,hint:$("hint").value,tone:$("tone").value,lang:$("lang").value,kind:$("kind").value});
+const rf=a=>$("draft").value.trim()&&job("/api/refine",{draft:$("draft").value,action:a});
+const paste=async here=>{const r=await api("/api/paste",{text:$("draft").value,here});$("wst").textContent=r.text||r.error};
+async function hist(){const r=await api("/api/history");$("hist").innerHTML=r.runs.map(x=>`<div class="b" style="margin:6px 0">${x[2]=="done"?"✅":"❌"} #${x[0]} ${x[1].replace(/</g,"&lt;")}<br><small>${x[3]}</small></div>`).join("")||"Abhi koi run nahi."}
+addEventListener("pagehide",()=>navigator.sendBeacon("/api/bye?t="+TOKEN));
+setInterval(()=>api("/api/ping"),10000);api("/api/ping");state();setInterval(state,15000);
+add("","Assalam o alaikum! Main Friday hoon. Goal likho ya 🎤 dabao:\n• open notepad and write hello\n• notepad open kro or mail draft likho transcript ke liye\n• search python tutorial");
+</script></body></html>

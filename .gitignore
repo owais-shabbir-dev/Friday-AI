@@ -187,3 +187,9 @@ friday/models/
 *.rar
 *.db
 *.sqlite3
+@"
+.webprofile/
+friday_app.log
+*.db
+*.sqlite3
+"@ | Add-Content .gitignore
