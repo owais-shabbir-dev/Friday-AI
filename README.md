@@ -1,38 +1,91 @@
 # Friday AI Assistant
 
-A permission-gated desktop assistant that automates tasks on my Windows laptop. It understands commands in **English and Roman Urdu**, and it never performs an action without asking for approval first.
+A permission-gated desktop agent for Windows. You give it a goal in English or Roman Urdu, such as *"open notepad and write a leave application"*, and Friday turns it into a short list of steps, shows you the plan, waits for your approval, runs each step, and checks that the step actually worked.
 
-## Features
+It started as a y/n command-line tool and grew into an agent with its own intent classifier, screen reading (OCR), a step planner, a verifier, writing help, voice input and a Streamlit dashboard. Everything runs on a laptop with 8 GB RAM, no paid API is needed, and nothing is executed without your approval.
 
-- Open and close apps (Notepad, Calculator, Chrome, VS Code, Paint)
-- Google search from a command
-- Open websites
-- Time and date
-- Screenshots (saved to `screenshots/`)
-- Volume up, volume down, mute
-- Keyboard control: type text into a window (Notepad is brought to the front automatically), press keys, scroll
-- Permission prompt (y/n) before every action
-- Every decision is logged to `logs.txt`
-- Hybrid understanding: rule-based parser first, ML classifier as fallback
-- Runs fully locally: no cloud services needed
+> Built by Owais Shabbir (BS Data Sciences, The University of Faisalabad) as a semester project in agent-based computer interaction.
 
-## Project Structure
+---
+
+## What Friday can do
+
+| Area | Tools | Notes |
+|---|---|---|
+| Apps | `open_app`, `close_app` | App list comes from `apps.json`; protected apps cannot be closed |
+| Web | `search`, `website` | Opens Google results or a site in your default browser |
+| Keyboard and mouse | `type`, `press`, `hotkey`, `scroll`, `click_text` | `pyautogui`; `click_text` finds a word on screen with OCR and clicks it |
+| Screen reading | `read_screen`, `read_window` | Tesseract OCR; for Notepad-like windows it reads text directly through `pywinauto` |
+| System | `screenshot`, `volume_up`, `volume_down`, `mute`, `time` | Screenshots are saved in `screenshots/` |
+| Writing | `write`, `reply`, `chat` | Drafts emails, applications and WhatsApp replies, then pastes them where you choose |
+| Voice | hold-to-talk in the dashboard | Groq Whisper or offline faster-whisper (see Voice) |
+
+Friday understands single commands (`notepad kholo`, `awaz kam karo`) and chained ones (`open notepad and write hello`, `search python phir screenshot lo`).
+
+## How it works
+
+```
+ text / voice
+      |
+      v
+ split on "and / then / phir / aur / uske baad / ,"
+      |
+      v
+ rule parser (token match, English + Roman Urdu) ---> understood? ---> steps
+      |  not understood
+      v
+ TF-IDF + Logistic Regression intent classifier (confidence gates per intent)
+      |  still unclear
+      v
+ LLM planner (JSON steps, max 6) : Gemini -> Groq -> OpenRouter free -> local Ollama
+      |
+      v
+ plan shown to you ---> Approve / Reject
+      |
+      v
+ for each step:  snapshot screen -> run tool -> wait -> verify -> retry once -> log to SQLite
+```
+
+Design choices worth knowing:
+
+- **Rules first, models second.** Common commands never touch an LLM, so they are instant, free and private. `time` and `close_app` are rules-only, because the classifier once mapped chit-chat to them.
+- **Per-intent confidence gates.** The classifier answer is only trusted above a threshold (`open_app` 0.6, `website` 0.7, `search` 0.5, `volume` 0.6, `screenshot` and `mute` 0.8, `exit` 0.9).
+- **Verification, not hope.** After each step Friday checks the result: a window with the right title appeared or disappeared, the typed text is really inside Notepad, a new screenshot file exists, or the screen changed. A failed check triggers one retry, then the plan stops.
+- **Provider fallback with cooldowns.** If a cloud provider returns 429, 401/403, 5xx or times out, it is skipped for a while and the next one is used. The local model is always the last resort.
+- **Private mode.** One switch in the dashboard sends everything to the local model only.
+
+## Project structure
 
 ```
 Friday-AI/
-├── main.py            # main loop and action handlers
-├── evaluate.py        # accuracy report for the ML classifier
-├── intents.csv        # training data (text, intent)
+├── main.py              # command-line loop (agent mode: "agent <goal>")
+├── dashboard.py         # Streamlit UI: Agent, Writer and History tabs
+├── start_friday.bat     # starts Ollama (if needed), the dashboard and the CLI
+├── evaluate.py          # cross-validated report for the intent classifier
+├── intents.csv          # 140 labelled English / Roman Urdu commands
+├── make_icon.py         # builds friday.ico for the desktop shortcut
 ├── requirements.txt
-├── friday/
-│   ├── actions.py     # apps, search, websites, volume, screenshot, keyboard
-│   ├── brain.py       # rule-based parser + ML fallback
-│   ├── classifier.py  # TF-IDF + Logistic Regression intent model
-│   └── safety.py      # permission prompt + logging
-└── README.md
+└── friday/
+    ├── core.py          # clause splitter, tool table, run_step()
+    ├── brain.py         # rule-based parser + classifier fallback
+    ├── classifier.py    # TF-IDF (word + char n-grams) + Logistic Regression
+    ├── planner.py       # LLM planner prompt, JSON validation, tool whitelist
+    ├── llm.py           # provider chain, cooldowns, streaming, private mode
+    ├── actions.py       # apps, search, websites, keyboard, clipboard, volume
+    ├── vision.py        # screen capture, OCR, click-by-text
+    ├── verify.py        # per-tool success checks
+    ├── safety.py        # y/n permission prompt and logs.txt
+    ├── db.py            # SQLite run and step history
+    ├── extra.py         # write / reply / chat commands
+    ├── voice.py         # speech to text (Groq Whisper or local faster-whisper)
+    ├── writing.py       # writing templates and refine actions
+    ├── apps.py          # app registry loaded from apps.json
+    └── config.py        # .env loader (keys, paths, model names)
 ```
 
 ## Setup
+
+Tested on Windows with Python 3.15 and 8 GB RAM.
 
 ```powershell
 git clone https://github.com/owais-shabbir-dev/Friday-AI.git
@@ -40,105 +93,108 @@ cd Friday-AI
 python -m venv venv
 .\venv\Scripts\activate
 pip install -r requirements.txt
-python main.py
 ```
 
-Remember to activate the virtual environment (`.\venv\Scripts\activate`) every time you open a new terminal.
+1. **Tesseract OCR** (needed for `click_text` and `read_screen`): install the Windows build and put its path in `.env`.
+2. **Ollama** (optional, local fallback): install it, then `ollama pull qwen2.5:1.5b`. This model runs on CPU with 8 GB RAM.
+3. **API keys** (optional, all have free tiers): create a `.env` file in the project root.
 
-## Example Commands
+```env
+GEMINI_API_KEY=
+GROQ_API_KEY=
+OPENROUTER_API_KEY=
 
-| You type                    | Friday does                         |
-|-----------------------------|-------------------------------------|
-| `open notepad`              | Opens Notepad                       |
-| `chrome kholo`              | Opens Chrome                        |
-| `notepad band karo`         | Closes Notepad                      |
-| `google search python`      | Searches Google for "python"        |
-| `youtube.com kholo`         | Opens youtube.com                   |
-| `time kya hai`              | Tells the current time and date     |
-| `screenshot lo`             | Saves a screenshot                  |
-| `volume up` / `awaz kam karo` | Changes the volume                |
-| `mute kar do`               | Mutes the sound                     |
-| `type Hello from Owais`     | Types the text into Notepad         |
-| `enter` / `press enter`     | Presses the Enter key               |
-| `scroll down` / `scroll up` | Scrolls the active window           |
-| `exit` / `khuda hafiz`      | Quits Friday                        |
-
-Every action (except telling the time) asks for confirmation first:
-
-```
-Friday: 'open_app notepad' karun? (y/n):
+# optional overrides
+OLLAMA_MODEL=qwen2.5:1.5b
+FRIDAY_PRIVATE_MODE=0
+FRIDAY_VOICE_ENGINE=auto
 ```
 
-## How It Works
+`.env` is listed in `.gitignore`. Never commit it.
 
-```
-User text
-   │
-   ▼
-Rule-based parser (fast, exact keywords)
-   │ no match
-   ▼
-ML classifier (handles free-form phrasing)
-   │ low confidence
-   ▼
-"Samajh nahi aya" + logged to logs.txt
+Run it:
+
+```powershell
+streamlit run dashboard.py     # dashboard
+python main.py                 # command line
 ```
 
-Rules handle common commands exactly. The ML classifier only runs on the fallback path, so real-world accuracy is higher than the cross-validated ML score alone.
+or double-click `start_friday.bat`.
 
-## ML Intent Classifier
+## Example commands
 
-When the rule-based parser cannot understand a command, Friday falls back to a small machine-learning classifier. It predicts the intent (open_app, close_app, search, website, volume, time, screenshot, mute, exit) from English and Roman Urdu text.
+| You type | What happens |
+|---|---|
+| `open notepad` / `notepad kholo` | Opens Notepad |
+| `chrome band karo` | Closes Chrome (asks first) |
+| `google search python tutorial` | Opens Google results |
+| `open notepad and write hello` | Two steps: open Notepad, type `hello` |
+| `write a leave application for two days` | Drafts the text with AI, shows it, pastes into Notepad on approval |
+| `agent search python then take a screenshot` | LLM planner builds the steps |
+| `ask machine learning kya hai` | Answers in the chat, no computer action |
+| `volume up` / `awaz kam karo` / `mute` | Changes system volume |
 
-**Model:** TF-IDF features (word + character n-grams) → Logistic Regression
-**Data:** `intents.csv` (text, intent pairs)
-**Evaluation:** 5-fold stratified cross-validation (`python evaluate.py`)
+## Voice
 
-### How accuracy was improved
+`voice.py` supports two engines, chosen with `FRIDAY_VOICE_ENGINE`:
+
+- `groq`: Whisper large-v3 through Groq. Most accurate, handles Urdu and Roman Urdu, but audio leaves the laptop.
+- `local`: faster-whisper on CPU. Install it separately (`pip install faster-whisper`). Audio stays on the laptop.
+- `auto` (default): Groq when a key exists and Private mode is off, otherwise local.
+
+By default speech is translated to English (`FRIDAY_VOICE_TASK=translate`), because the command rules work on English and Roman Urdu words and Whisper writes Urdu speech in Urdu script. The older small Vosk models were replaced: during testing they misheard commands (for example "open notepad" came out as "open not bad" in `logs.txt`).
+
+## Intent classifier
+
+When the rules cannot decide, a small scikit-learn pipeline predicts the intent: word and character n-gram TF-IDF features into Logistic Regression with balanced class weights, trained from `intents.csv`.
+
+`python evaluate.py` runs 5-fold stratified cross-validation on 140 examples across 9 intents.
 
 | Step | Change | Accuracy |
-|------|--------|----------|
-| 1 | Baseline: character n-grams (2-4) + Logistic Regression, ~50 examples | 70% |
-| 2 | Added word-level TF-IDF features next to character n-grams, plus more examples | 74% |
-| 3 | Merged `volume_up` and `volume_down` into one `volume` intent | 79% |
-| 4 | Added `class_weight="balanced"` and more examples for small intents (140 examples) | **89%** |
+|---|---|---|
+| 1 | Character n-grams + Logistic Regression, about 50 examples | 70% |
+| 2 | Added word-level TF-IDF and more examples | 74% |
+| 3 | Merged `volume_up` and `volume_down` into one intent | 79% |
+| 4 | Balanced class weights, more examples for small intents | 89% |
 
-### What was learned
-
-1. **Per-class scores matter more than overall accuracy.** `evaluate.py` prints precision, recall and F1 for every intent. This showed that `volume_up` (F1 0.12) and `volume_down` (F1 0.35) were the real problem, not the model as a whole.
-2. **Some distinctions are better handled by rules.** "Up" vs "down" differs by a single word in otherwise identical sentences, which is hard for an n-gram model. The ML model now only detects *that* the command is about volume, and the rule-based `DOWN_WORDS` list decides the direction.
-3. **Combine word and character features.** Character n-grams handle spelling variations in Roman Urdu (`kholo`, `khol`, `kro`/`karo`); word n-grams capture key words like `awaz` or `screenshot`.
-4. **Class imbalance hurts.** `volume` had 36 examples while other intents had 8-10, so the model over-predicted it. `class_weight="balanced"` and more examples for smaller intents fixed this.
-5. **More (and more varied) data helps the most.** Every new example mixes English, Roman Urdu and spelling variants.
-
-### How to improve it further
-
-1. Run `python evaluate.py`
-2. Find intents with F1 below 0.85
-3. Add 5-10 varied examples for them in `intents.csv`
-4. Re-run until the numbers improve
+Latest run: **88.6% (+/- 8.0%)**. Weakest classes are `mute` (F1 0.62) and `close_app` (precision 0.65). Direction words such as up or down are decided by rules, not by the model.
 
 ## Safety
 
-- No action runs without explicit `y` approval
-- All requests and decisions are written to `logs.txt` (not committed to Git)
-- Keyboard and mouse control uses `pyautogui` with the fail-safe on: move the mouse to the top-left corner of the screen to stop Friday immediately
-- Typing is limited to English characters (`pyautogui` cannot type Urdu script)
-- Secrets go in `.env` (excluded by `.gitignore`), never in code
+- Every plan is shown first. In the dashboard you press **Approve** or **Reject**; in the CLI you answer y/n.
+- Only whitelisted tools can appear in a plan, and the planner is limited to 6 steps.
+- Protected apps cannot be closed.
+- Decisions, plans and failures are appended to `logs.txt`; every run and step goes to SQLite (`friday.db`).
+- **Emergency stop:** move the mouse to the top-left corner of the screen (`pyautogui` fail-safe).
+- `read_screen` and the Writer only read or draft text. Writing into another window happens only after you approve the paste.
+- Secrets live in `.env`, never in code.
+
+## Known limitations
+
+These are real and documented on purpose.
+
+- **The plan is made before anything runs.** Friday does not look at the screen between steps and re-plan. A goal like *"open a Wikipedia article about AI text detection, copy it and paste it into Notepad"* needs it to choose a search result, which a fixed plan cannot do.
+- **No page-content tool.** Friday can search, open a site, click a word it can see, and press Ctrl+A / Ctrl+C. Ctrl+A copies the whole page, including menus, not just the article.
+- **Verification is weak for some keys.** Pressing Ctrl+C does not change the screen, so a "did the screen change" check can report a false failure.
+- **`click_text` clicks the first OCR match** in reading order, which may be a tab title or the address bar instead of the result you meant.
+- **6-step limit.** Long workflows are cut off.
+- **A 1.5B local model plans poorly.** Early logs show plans that skipped `open_app`. Cloud providers plan better; rules cover the common commands.
+- **Windows only.** Window titles, `taskkill`, volume keys and UI Automation are Windows-specific.
+- **OCR depends on screen quality**, theme and font size.
 
 ## Roadmap
 
-- [x] Rule-based parser (English + Roman Urdu)
-- [x] Permission system and logging
-- [x] ML intent classifier (TF-IDF + Logistic Regression, ~89% cross-validated accuracy)
-- [x] Time, screenshot, volume and mute skills
-- [x] Keyboard control (type, press, scroll) with pyautogui
-- [ ] Mouse clicks and hotkeys
-- [ ] GUI (Tkinter) with Yes/No permission buttons
-- [ ] LLM planner (local, via Ollama) for multi-step goals
-- [ ] Screen understanding (vision) for click targets
-- [ ] Voice input
-- [ ] More skills (Word, Excel, Spotify, file search)
+- [x] Rule parser, permission system, logging
+- [x] Intent classifier (TF-IDF + Logistic Regression)
+- [x] Screen reading and click-by-text (OCR)
+- [x] LLM planner with step verification and SQLite history
+- [x] Provider fallback chain and Private mode
+- [x] Writing assistant and Streamlit dashboard
+- [x] Voice input (Groq Whisper or local faster-whisper)
+- [ ] Observe-then-act loop (look at the screen after each step and re-plan)
+- [ ] `web_extract` tool: fetch clean article text (for example from Wikipedia) instead of copying a whole page
+- [ ] Proper clipboard verification for copy steps
+- [ ] FastAPI backend and a desktop window shell
 
 ## License
 
