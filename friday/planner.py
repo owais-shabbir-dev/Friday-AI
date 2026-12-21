@@ -48,6 +48,10 @@ def make_plan(goal):
         tool, arg = s.get("tool"), s.get("arg", "")
         if tool not in ALLOWED:
             continue
+        if tool in ("open_app", "close_app"):
+            arg = apps.find_app(str(arg))
+            if not arg:
+                continue
         if tool == "hotkey" and isinstance(arg, str):
             arg = arg.replace("+", " ").replace(",", " ").split()
         clean.append({"tool": tool, "arg": arg})

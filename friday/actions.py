@@ -7,25 +7,20 @@ import pygetwindow as gw
 from friday import apps
 
 APPS = apps.APPS   # list apps.json se aati hai
-
 def open_app(name):
-    subprocess.Popen(f'start "" {APPS[name]["open"]}', shell=True)
-    return f"{name} khul raha hai"
-
-def close_app(name):
     app = APPS[name]
-    if not app.get("closeable", True) or not app.get("process"):
-        return f"{name} ko band nahi karunga (safety)"
-    subprocess.run(["taskkill", "/IM", app["process"], "/F"], capture_output=True)
-    return f"{name} band kar diya"
-
-def open_app(name):
-    cmd, _ = APPS[name]
+    cmd = app["open"] if isinstance(app, dict) else app[0]
     subprocess.Popen(f'start "" {cmd}', shell=True)
     return f"{name} khul raha hai"
 
 def close_app(name):
-    _, proc = APPS[name]
+    app = APPS[name]
+    if isinstance(app, dict):
+        if not app.get("closeable", True) or not app.get("process"):
+            return f"{name} ko band nahi karunga (safety)"
+        proc = app["process"]
+    else:
+        proc = app[1]
     subprocess.run(["taskkill", "/IM", proc, "/F"], capture_output=True)
     return f"{name} band kar diya"
 
@@ -148,4 +143,59 @@ def paste_text(text, window="Notepad"):
     pyautogui.hotkey("ctrl", "v")
     time.sleep(0.5)
     r.destroy()
+    return "text paste ho gaya"
+import pyperclip, ctypes
+
+def focus_window(title):
+    wins = gw.getWindowsWithTitle(title)
+    if not wins:
+        return False
+    w = wins[0]
+    try:
+        if w.isMinimized:
+            w.restore()
+        pyautogui.press("alt")      # Windows ka foreground lock todta hai
+        w.activate()
+    except Exception:
+        try:
+            ctypes.windll.user32.SetForegroundWindow(w._hWnd)
+        except Exception:
+            pass
+    time.sleep(1)
+    return True
+
+def paste_text(text, window="Notepad"):
+    if window and not focus_window(window):
+        print("Jahan paste karna hai wahan click karo (4 second)...")
+        time.sleep(4)
+    pyperclip.copy(text)
+    time.sleep(0.3)
+    pyautogui.hotkey("ctrl", "v")
+    time.sleep(0.5)
+    return "text paste ho gaya"
+def paste_text(text, window="Notepad"):
+    text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+
+    # 1) Notepad ke andar seedha likho (focus ki zaroorat nahi)
+    if window and "notepad" in window.lower():
+        try:
+            from pywinauto import Application
+            app = Application(backend="win32").connect(title_re=".*Notepad", timeout=3)
+            edit = app.window(title_re=".*Notepad").child_window(class_name="Edit")
+            edit.set_edit_text(edit.window_text() + text)
+            return "Notepad mein likh diya"
+        except Exception as e:
+            print("direct likhna fail:", e)
+
+    # 2) Clipboard se paste, lekin pehle check karo ky sahi window aage hai
+    import win32gui, pyperclip
+    if window and not focus_window(window):
+        print("Jahan paste karna hai wahan click karo (4 second)...")
+        time.sleep(4)
+    title = win32gui.GetWindowText(win32gui.GetForegroundWindow())
+    if window and window.lower() not in title.lower():
+        return f"ERROR: {window} aage nahi aaya (abhi aage: {title})"
+    pyperclip.copy(text)
+    time.sleep(0.3)
+    pyautogui.hotkey("ctrl", "v")
     return "text paste ho gaya"
